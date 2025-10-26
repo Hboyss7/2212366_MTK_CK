@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Model cho bánh cơ bản
+model Cake {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  basePrice   Float
+  image       String
+  category    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  orderItems  OrderItem[]
+}
+
+// Model cho toppings (Decorator Pattern)
+model Topping {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  price       Float
+  type        String   // chocolate, cream, fruit, nut, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  orderToppings OrderTopping[]
+}
+
+// Model cho đơn hàng
+model Order {
+  id              Int      @id @default(autoincrement())
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  totalAmount     Float
+  paymentMethod   String   // Strategy Pattern: cash, card, ewallet, bank_transfer
+  paymentStatus   String   @default("pending") // pending, completed, failed
+  orderStatus     String   @default("processing") // processing, completed, cancelled
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  items           OrderItem[]
+}
+
+// Chi tiết đơn hàng (bánh + toppings)
+model OrderItem {
+  id          Int      @id @default(autoincrement())
+  orderId     Int
+  cakeId      Int
+  quantity    Int
+  cakePrice   Float
+  
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  cake        Cake     @relation(fields: [cakeId], references: [id])
+  toppings    OrderTopping[]
+  
+  createdAt   DateTime @default(now())
+}
+
+// Bảng trung gian cho toppings trong order item
+model OrderTopping {
+  id          Int      @id @default(autoincrement())
+  orderItemId Int
+  toppingId   Int
+  price       Float
+  
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  topping     Topping   @relation(fields: [toppingId], references: [id])
+  
+  createdAt   DateTime @default(now())
+}
